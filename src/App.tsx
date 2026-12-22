@@ -88,7 +88,8 @@ export default function App() {
       SERVICE_TRACKS.find((t) => t.id === nextTrack)?.packages[0]?.title ??
       "Custom Project Inquiry";
     setSelectedService(defaultPkg);
-    const targetPath = next === "chaos-craft" ? "/chaos-craft" : "/devops";
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+    const targetPath = `${base}/${next === "chaos-craft" ? "chaos-craft" : "devops"}`;
     window.history.pushState({ mode: next }, "", targetPath);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

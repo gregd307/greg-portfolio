@@ -69,6 +69,8 @@ export interface SkillGroup {
   items: string[];
 }
 
+const BASE = import.meta.env.BASE_URL || "/";
+
 export const DEMOS: DemoItem[] = [
   {
     id: "darkfactory",
@@ -76,7 +78,7 @@ export const DEMOS: DemoItem[] = [
     title: "Dark Factory Control Plane",
     subtitle: "FastAPI Orchestration, Ansible Cluster & Multi-Agent Pipeline",
     repo: "gregd307/ForgeController",
-    videoUrl: "/demos/darkfactory-demo.mp4",
+    videoUrl: `${BASE}demos/darkfactory-demo.mp4`,
     duration: "0:12",
     badge: "DevOps · FastAPI + Ansible + Pi Cluster",
     accent: "cyan",
@@ -96,7 +98,7 @@ export const DEMOS: DemoItem[] = [
     title: "Chaos Crafting Studio",
     subtitle: "Offline AI Design Studio & Maker Business Suite",
     repo: "gregd307/ChaosCrafting",
-    videoUrl: "/demos/chaoscrafting-demo.mp4",
+    videoUrl: `${BASE}demos/chaoscrafting-demo.mp4`,
     duration: "0:15",
     badge: "Desktop App · Rust + Tauri 2",
     accent: "amber",
@@ -116,7 +118,7 @@ export const DEMOS: DemoItem[] = [
     title: "IceForge ShopBot Batch Manager",
     subtitle: "CNC Ice Carving Bed Layout & Toolpath Compiler",
     repo: "gregd307/IceForge",
-    videoUrl: "/demos/iceforge-demo.mp4",
+    videoUrl: `${BASE}demos/iceforge-demo.mp4`,
     duration: "0:12",
     badge: "CNC Automation · Python + PySide6",
     accent: "emerald",
