@@ -827,7 +827,21 @@ code, .mono {
   color: #090c10;
 }
 
-.theme-devops .accent {
+.theme-devops {
+  min-height: 100vh;
+  background:
+    radial-gradient(880px 480px at 14% -6%, rgba(56, 189, 248, 0.1), transparent 60%),
+    radial-gradient(760px 440px at 86% 6%, rgba(14, 165, 233, 0.08), transparent 60%),
+    var(--bg);
+}
+
+.theme-devops .hero h1 .accent {
+  background: linear-gradient(95deg, #38bdf8 0%, #7dd3fc 52%, #0ea5e9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.theme-devops .eyebrow {
   color: var(--cyan);
 }
 
@@ -856,6 +870,126 @@ code, .mono {
 
 .theme-devops .service-card:hover {
   border-color: rgba(56, 189, 248, 0.4);
+}
+
+/* Warm Light Workshop Theme for Chaos Craft Creations */
+.theme-chaos {
+  --bg: #faf7f2;
+  --bg-elev: #f3ede3;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fdfbf7;
+  --border: rgba(120, 90, 60, 0.16);
+  --border-strong: rgba(120, 90, 60, 0.3);
+  --text: #1c1917;
+  --text-muted: #57534e;
+  --text-dim: #78716c;
+  --amber: #b45309;
+  --amber-soft: rgba(180, 83, 9, 0.11);
+  --cyan: #0369a1;
+  --cyan-soft: rgba(3, 105, 161, 0.1);
+  --emerald: #047857;
+  --emerald-soft: rgba(4, 120, 87, 0.1);
+  --violet: #6d28d9;
+  --violet-soft: rgba(109, 40, 217, 0.1);
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 10% -6%, rgba(217, 119, 6, 0.11), transparent 60%),
+    radial-gradient(820px 480px at 90% 8%, rgba(180, 83, 9, 0.08), transparent 60%),
+    var(--bg);
+}
+
+.theme-chaos .nav {
+  background: rgba(250, 247, 242, 0.88);
+}
+
+.theme-chaos .brand-mark {
+  background: linear-gradient(135deg, #d97706, #9a3412);
+  color: #ffffff;
+}
+
+.theme-chaos .mode-btn.active-chaos {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.theme-chaos .hero-badge {
+  background: rgba(180, 83, 9, 0.08);
+  border-color: rgba(180, 83, 9, 0.25);
+  color: #9a3412;
+}
+
+.theme-chaos .pulse-dot {
+  background: #d97706;
+  box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.2);
+}
+
+.theme-chaos .hero h1 .accent {
+  background: linear-gradient(95deg, #b45309 0%, #d97706 55%, #9a3412 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.theme-chaos .btn-primary {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.theme-chaos .btn-primary:hover {
+  background: #92400e;
+}
+
+.theme-chaos .btn-secondary {
+  background: #ffffff;
+  color: #1c1917;
+  border-color: rgba(120, 90, 60, 0.28);
+}
+
+.theme-chaos .btn-secondary:hover {
+  background: #f5efe6;
+  border-color: rgba(120, 90, 60, 0.48);
+}
+
+.theme-chaos .stat-card,
+.theme-chaos .demo-card,
+.theme-chaos .case-card,
+.theme-chaos .service-card,
+.theme-chaos .repo-card,
+.theme-chaos .skill-card,
+.theme-chaos .contact-info,
+.theme-chaos .contact-form {
+  box-shadow: 0 2px 12px rgba(68, 45, 22, 0.05);
+}
+
+.theme-chaos .tag {
+  background: #f5efe6;
+  color: #44403c;
+  border-color: rgba(120, 90, 60, 0.18);
+}
+
+.theme-chaos .checklist li,
+.theme-chaos .skill-list {
+  color: #44403c;
+}
+
+.theme-chaos .filter-pill.active {
+  background: var(--amber-soft);
+  border-color: rgba(180, 83, 9, 0.42);
+  color: var(--amber);
+}
+
+.theme-chaos .repo-vis.public {
+  border-color: rgba(4, 120, 87, 0.42);
+  color: #047857;
+}
+
+.theme-chaos .modal-backdrop {
+  background: rgba(28, 25, 23, 0.62);
+}
+
+.theme-chaos .modal-card {
+  background: #faf7f2;
+  color: #1c1917;
 }
 
 /* Featured Demo Grid Variants */
