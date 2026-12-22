@@ -1,20 +1,23 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Copy,
   ExternalLink,
   Film,
+  Flame,
   FolderGit2,
   Github,
   Mail,
   MapPin,
   Maximize2,
   Play,
+  Server,
   Terminal,
   Wrench,
   X,
 } from "lucide-react";
 import {
+  CASE_STUDIES,
   DEMOS,
   REPOS,
   SERVICE_TRACKS,
@@ -22,15 +25,8 @@ import {
   type DemoItem,
   type ProjectCategory,
   type ServiceTrack,
+  type SiteMode,
 } from "./data/portfolioData";
-
-const CATEGORIES: ProjectCategory[] = [
-  "All",
-  "DevOps & Infrastructure",
-  "Software & AI",
-  "CNC & Fabrication",
-  "Embedded & IoT",
-];
 
 const ACCENT_DOT: Record<string, string> = {
   cyan: "#38bdf8",
@@ -39,33 +35,112 @@ const ACCENT_DOT: Record<string, string> = {
   violet: "#a78bfa",
 };
 
+function readInitialMode(): SiteMode {
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (path.includes("chaos") || hash.includes("chaos")) return "chaos-craft";
+  return "devops";
+}
+
 export default function App() {
+  const [siteMode, setSiteMode] = useState<SiteMode>(readInitialMode);
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>("All");
-  const [activeTrack, setActiveTrack] = useState<ServiceTrack["id"]>("devops");
+  const [activeTrack, setActiveTrack] = useState<ServiceTrack["id"]>(
+    readInitialMode() === "chaos-craft" ? "fabrication" : "devops"
+  );
   const [activeDemo, setActiveDemo] = useState<DemoItem | null>(null);
 
-  // Contact / Project Brief Builder state
-  const [selectedService, setSelectedService] = useState<string>("CI/CD Pipeline Build (GitLab / Jenkins)");
+  const [selectedService, setSelectedService] = useState<string>(
+    readInitialMode() === "chaos-craft"
+      ? "Wholesale Laser-Engraved Tumblers & Decor"
+      : "CI/CD Pipeline Build (GitLab / Jenkins)"
+  );
   const [clientName, setClientName] = useState<string>("");
   const [projectNotes, setProjectNotes] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
 
-  const filteredRepos = useMemo(() => {
-    if (activeCategory === "All") return REPOS;
-    return REPOS.filter((r) => r.category === activeCategory);
-  }, [activeCategory]);
+  const isDevOps = siteMode === "devops";
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readInitialMode();
+      setSiteMode(next);
+      setActiveCategory("All");
+      setActiveTrack(next === "chaos-craft" ? "fabrication" : "devops");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = isDevOps
+      ? "Greg — DevOps Consulting, Ansible & Linux Automation"
+      : "Chaos Craft Creations — CNC Fabrication, Laser Engraving & Ice Carving Tools";
+  }, [isDevOps]);
+
+  function switchMode(next: SiteMode) {
+    if (next === siteMode) return;
+    setSiteMode(next);
+    setActiveCategory("All");
+    const nextTrack: ServiceTrack["id"] = next === "chaos-craft" ? "fabrication" : "devops";
+    setActiveTrack(nextTrack);
+    const defaultPkg =
+      SERVICE_TRACKS.find((t) => t.id === nextTrack)?.packages[0]?.title ??
+      "Custom Project Inquiry";
+    setSelectedService(defaultPkg);
+    const targetPath = next === "chaos-craft" ? "/chaos-craft" : "/devops";
+    window.history.pushState({ mode: next }, "", targetPath);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const modeDemos = useMemo(
+    () => DEMOS.filter((d) => d.brand === siteMode),
+    [siteMode]
+  );
+
+  const modeCases = useMemo(
+    () => CASE_STUDIES.filter((c) => c.brand === siteMode),
+    [siteMode]
+  );
+
+  const modeTracks = useMemo(
+    () => SERVICE_TRACKS.filter((t) => t.brand === siteMode),
+    [siteMode]
+  );
 
   const currentTrack = useMemo(
-    () => SERVICE_TRACKS.find((t) => t.id === activeTrack) ?? SERVICE_TRACKS[0],
-    [activeTrack]
+    () => modeTracks.find((t) => t.id === activeTrack) ?? modeTracks[0],
+    [modeTracks, activeTrack]
+  );
+
+  const modeRepos = useMemo(
+    () => REPOS.filter((r) => r.brands.includes(siteMode)),
+    [siteMode]
+  );
+
+  const modeCategories = useMemo<ProjectCategory[]>(() => {
+    const cats = Array.from(new Set(modeRepos.map((r) => r.category)));
+    return ["All", ...cats];
+  }, [modeRepos]);
+
+  const filteredRepos = useMemo(() => {
+    if (activeCategory === "All") return modeRepos;
+    return modeRepos.filter((r) => r.category === activeCategory);
+  }, [modeRepos, activeCategory]);
+
+  const modeSkills = useMemo(
+    () => SKILL_GROUPS.filter((g) => g.brands.includes(siteMode)),
+    [siteMode]
   );
 
   const allPackageTitles = useMemo(
     () => [
-      ...SERVICE_TRACKS.flatMap((t) => t.packages.map((p) => p.title)),
-      "Private Repo Walkthrough / Custom Inquiry",
+      ...modeTracks.flatMap((t) => t.packages.map((p) => p.title)),
+      isDevOps
+        ? "Private Repo Walkthrough / Custom DevOps Inquiry"
+        : "Custom Wholesale / CNC Fabrication Inquiry",
     ],
-    []
+    [modeTracks, isDevOps]
   );
 
   function jumpToInquiry(serviceTitle: string) {
@@ -78,11 +153,15 @@ export default function App() {
     const lines = [
       `Hi Greg,`,
       ``,
-      `I'm interested in: ${selectedService}`,
+      `Track: ${isDevOps ? "DevOps & Automation Consulting" : "Chaos Craft Creations"}`,
+      `Interested in: ${selectedService}`,
       clientName.trim() ? `Name / Company: ${clientName.trim()}` : null,
       ``,
       `Project details:`,
-      projectNotes.trim() || "(Tell me about your stack, timeline, or fabrication specs.)",
+      projectNotes.trim() ||
+        (isDevOps
+          ? "(Share your stack, servers, CI/CD platform, or timeline.)"
+          : "(Share item type, quantity, dimensions, material, or target date.)"),
     ].filter((l) => l !== null);
     return lines.join("\n");
   }
@@ -98,29 +177,55 @@ export default function App() {
   }
 
   const mailtoHref = `mailto:gregd307@gmail.com?subject=${encodeURIComponent(
-    `Project Inquiry: ${selectedService}`
+    `${isDevOps ? "[DevOps]" : "[Chaos Craft]"} Inquiry: ${selectedService}`
   )}&body=${encodeURIComponent(buildBriefText())}`;
 
   return (
-    <>
+    <div className={isDevOps ? "theme-devops" : "theme-chaos"}>
       <header className="nav">
         <div className="container nav-inner">
-          <a href="#" className="brand">
-            <span className="brand-mark">G</span>
-            <span>GREG // FORGE &amp; CRAFT</span>
+          <a
+            href={isDevOps ? "/devops" : "/chaos-craft"}
+            className="brand"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            <span className="brand-mark">{isDevOps ? "G" : "C"}</span>
+            <span>{isDevOps ? "GREG // DEVOPS & OPS" : "CHAOS CRAFT CREATIONS"}</span>
           </a>
+
+          <div className="brand-switcher" role="tablist" aria-label="Switch portfolio focus">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isDevOps}
+              className={`mode-btn ${isDevOps ? "active-devops" : ""}`}
+              onClick={() => switchMode("devops")}
+            >
+              <Server size={14} />
+              DevOps Consulting
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isDevOps}
+              className={`mode-btn ${!isDevOps ? "active-chaos" : ""}`}
+              onClick={() => switchMode("chaos-craft")}
+            >
+              <Flame size={14} />
+              Chaos Craft Creations
+            </button>
+          </div>
 
           <nav className="nav-links" aria-label="Primary">
-            <a href="#demos">Video Demos</a>
-            <a href="#services">Services</a>
-            <a href="#projects">GitHub Projects</a>
-            <a href="#skills">Skills</a>
+            <a href="#demos">Demos</a>
+            <a href="#results">Results</a>
+            <a href="#services">{isDevOps ? "Packages" : "Catalog"}</a>
+            <a href="#projects">GitHub</a>
             <a href="#contact">Contact</a>
           </nav>
-
-          <a href="#contact" className="btn btn-primary btn-sm">
-            Book a Project
-          </a>
         </div>
       </header>
 
@@ -130,27 +235,35 @@ export default function App() {
           <div className="container">
             <div className="hero-badge">
               <span className="pulse-dot" />
-              Available for Remote DevOps Contracts &amp; Custom Fabrication · Northeast Ohio
+              {isDevOps
+                ? "Available for Fixed-Price Remote DevOps & Linux Automation · $65–$85/hr Equivalent"
+                : "Chaos Craft Creations · CNC Wood Reliefs, Laser Engraving, Ice Carving Tools & Maker Software"}
             </div>
 
-            <h1>
-              DevOps Automation, <span className="accent">Custom Software</span> &amp; Digital Fabrication.
-            </h1>
+            {isDevOps ? (
+              <h1>
+                Fixed-Price <span className="accent">DevOps Automation</span>, CI/CD &amp; Linux Infrastructure.
+              </h1>
+            ) : (
+              <h1>
+                Custom <span className="accent">CNC Fabrication</span>, Laser Engraving &amp; Ice Carving Systems.
+              </h1>
+            )}
 
             <p className="hero-sub">
-              Six years of production DevOps and Linux automation experience — combined with hands-on Rust/Python
-              desktop engineering, CNC machining, ice carving automation, laser engraving, 3D printing, and embedded
-              ESP32/Raspberry Pi systems.
+              {isDevOps
+                ? "Six years of production DevOps and Linux engineering — specializing in idempotent Ansible playbooks, GitLab/Jenkins CI/CD pipelines, rootless Docker/Podman deployments, SHA-256 verified backups, and Python automation with clear upfront pricing."
+                : "Hands-on manufacturing studio in Northeast Ohio combining CNC routing, diode laser engraving, 3D printing, commercial ice carving hardware, and custom Rust/Python CAD/CAM software built for makers and local boutiques."}
             </p>
 
             <div className="hero-actions">
-              <a href="#demos" className="btn btn-primary">
-                <Play size={16} />
-                Watch Live Video Demos
-              </a>
-              <a href="#services" className="btn btn-secondary">
+              <a href="#services" className="btn btn-primary">
                 <Wrench size={16} />
-                Fixed-Price Services
+                {isDevOps ? "View Fixed-Price DevOps Packages" : "Explore Wholesale & CNC Offerings"}
+              </a>
+              <a href="#demos" className="btn btn-secondary">
+                <Play size={16} />
+                {isDevOps ? "Watch Live Control Plane Demo" : "Watch ChaosCrafting & IceForge Demos"}
               </a>
               <a
                 href="https://github.com/gregd307"
@@ -164,22 +277,45 @@ export default function App() {
             </div>
 
             <div className="stats-row">
-              <div className="stat-card">
-                <div className="stat-value">6+ Years</div>
-                <div className="stat-label">Professional DevOps &amp; CI/CD</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-value">12+ Systems</div>
-                <div className="stat-label">Built across Rust, Python &amp; Ansible</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-value">3 Live Demos</div>
-                <div className="stat-label">Recorded directly from running apps</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-value">CNC · Laser · 3D</div>
-                <div className="stat-label">Chaos Craft Creations &amp; IceCAM</div>
-              </div>
+              {isDevOps ? (
+                <>
+                  <div className="stat-card">
+                    <div className="stat-value">6+ Years</div>
+                    <div className="stat-label">Production DevOps &amp; CI/CD</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">$125–$350+</div>
+                    <div className="stat-label">Transparent Fixed-Price Scopes</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">15/15 Tests</div>
+                    <div className="stat-label">Sanitized Public DevOps Toolkit</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">Remote</div>
+                    <div className="stat-label">Fast Evening &amp; Weekend Delivery</div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="stat-card">
+                    <div className="stat-value">CNC · Laser · 3D</div>
+                    <div className="stat-label">In-House Multi-Machine Shop</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">2 Live Demos</div>
+                    <div className="stat-label">ChaosCrafting Studio &amp; IceForge</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">Boutique Ready</div>
+                    <div className="stat-label">Wholesale Tumblers, Signs &amp; Decor</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-value">IceCAM</div>
+                    <div className="stat-label">ShopBot Batching &amp; Ice Hardware</div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -190,16 +326,17 @@ export default function App() {
             <div className="section-header">
               <div>
                 <div className="eyebrow">Live Software Recordings</div>
-                <h2>Short Video Demos of My Work</h2>
+                <h2>{isDevOps ? "Live Infrastructure & Control Plane Demo" : "Chaos Craft & IceForge Software Demos"}</h2>
                 <p className="section-desc">
-                  Real screen captures recorded directly from my running Rust/Tauri, FastAPI, and PySide6 applications.
-                  Click any video to expand with full playback controls and architecture notes.
+                  {isDevOps
+                    ? "Recorded directly from my running FastAPI + SQLite WAL orchestration server powering an Ansible-provisioned Linux cluster."
+                    : "Real screen captures recorded from my Rust/Tauri 3D wood relief studio and Python/PySide6 ShopBot ice carving batch compiler."}
                 </p>
               </div>
             </div>
 
-            <div className="demos-grid">
-              {DEMOS.map((demo) => (
+            <div className={`demos-grid ${modeDemos.length === 1 ? "demos-grid-1" : "demos-grid-2"}`}>
+              {modeDemos.map((demo) => (
                 <article key={demo.id} className="demo-card">
                   <div
                     className="video-wrap"
@@ -268,34 +405,71 @@ export default function App() {
           </div>
         </section>
 
+        {/* OUTCOME CASE STUDIES */}
+        <section id="results" className="section">
+          <div className="container">
+            <div className="section-header">
+              <div>
+                <div className="eyebrow">Proof of Execution</div>
+                <h2>{isDevOps ? "Infrastructure Case Studies" : "Fabrication & Engineering Highlights"}</h2>
+              </div>
+            </div>
+
+            <div className="cases-grid">
+              {modeCases.map((cs) => (
+                <article key={cs.title} className="case-card">
+                  <span className={`badge ${isDevOps ? "badge-cyan" : "badge-amber"}`}>{cs.tag}</span>
+                  <h3>{cs.title}</h3>
+                  <p className="case-row">
+                    <strong>Problem:</strong> {cs.problem}
+                  </p>
+                  <p className="case-row">
+                    <strong>Solution:</strong> {cs.solution}
+                  </p>
+                  <p className="case-row">
+                    <strong>Result:</strong> {cs.result}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* SERVICES */}
         <section id="services" className="section">
           <div className="container">
             <div className="section-header">
               <div>
-                <div className="eyebrow">Hire &amp; Collaborate</div>
-                <h2>Services &amp; Fixed-Price Packages</h2>
+                <div className="eyebrow">{isDevOps ? "Hire & Collaborate" : "Wholesale & Custom Orders"}</div>
+                <h2>
+                  {isDevOps
+                    ? "DevOps & Automation Service Packages"
+                    : "Chaos Craft Creations — Products & Services"}
+                </h2>
                 <p className="section-desc">
-                  Clear scope, transparent starting prices, and fast turnaround for remote DevOps automation, small
-                  business systems, and Chaos Craft Creations fabrication.
+                  {isDevOps
+                    ? "Clear scope, transparent starting prices, and fast turnaround for remote DevOps engineering and small-business automation."
+                    : "Wholesale boutique runs, CNC wood reliefs, commercial ice carving tools, and tested digital CNC/laser files."}
                 </p>
               </div>
             </div>
 
-            <div className="tabs" role="tablist" aria-label="Service tracks">
-              {SERVICE_TRACKS.map((track) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTrack === track.id}
-                  className={`tab-btn ${activeTrack === track.id ? "active" : ""}`}
-                  onClick={() => setActiveTrack(track.id)}
-                >
-                  {track.label}
-                </button>
-              ))}
-            </div>
+            {modeTracks.length > 1 && (
+              <div className="tabs" role="tablist" aria-label="Service tracks">
+                {modeTracks.map((track) => (
+                  <button
+                    key={track.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={currentTrack.id === track.id}
+                    className={`tab-btn ${currentTrack.id === track.id ? "active" : ""}`}
+                    onClick={() => setActiveTrack(track.id)}
+                  >
+                    {track.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="service-banner">
               <div>
@@ -355,15 +529,16 @@ export default function App() {
             <div className="section-header">
               <div>
                 <div className="eyebrow">GitHub Portfolio · gregd307</div>
-                <h2>Systems &amp; Repositories</h2>
+                <h2>{isDevOps ? "DevOps, Automation & IoT Repositories" : "Fabrication, CNC & IoT Repositories"}</h2>
                 <p className="section-desc">
-                  Production infrastructure, desktop CAD/CAM software, CNC utilities, and embedded controllers built
-                  across my GitHub repositories.
+                  {isDevOps
+                    ? "Public sanitized DevOps & IoT code samples alongside private production cluster repositories."
+                    : "Custom desktop CAD/CAM software, 5-axis CNC grinding kinematics, and sanitized ESP32/Arduino holiday controllers."}
                 </p>
               </div>
 
               <div className="filter-row" role="group" aria-label="Filter projects by category">
-                {CATEGORIES.map((cat) => (
+                {modeCategories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -385,12 +560,16 @@ export default function App() {
                       <span className="repo-name">
                         <FolderGit2
                           size={15}
-                          style={{ verticalAlign: "-2px", marginRight: 6, color: "var(--amber)" }}
+                          style={{
+                            verticalAlign: "-2px",
+                            marginRight: 6,
+                            color: isDevOps ? "var(--cyan)" : "var(--amber)",
+                          }}
                         />
                         {repo.name}
                       </span>
                       <span className={`repo-vis ${repo.isPrivate ? "" : "public"}`}>
-                        {repo.isPrivate ? "Private" : "Public"}
+                        {repo.isPrivate ? "Private" : repo.sanitizedPublicReady ? "Public · Sanitized" : "Public"}
                       </span>
                     </div>
 
@@ -452,13 +631,13 @@ export default function App() {
           <div className="container">
             <div className="section-header">
               <div>
-                <div className="eyebrow">Capabilities &amp; Shop Stack</div>
-                <h2>Technical &amp; Fabrication Skills</h2>
+                <div className="eyebrow">{isDevOps ? "Core Stack" : "Shop & Engineering Stack"}</div>
+                <h2>{isDevOps ? "DevOps & Automation Capabilities" : "Fabrication & Maker Capabilities"}</h2>
               </div>
             </div>
 
-            <div className="skills-grid">
-              {SKILL_GROUPS.map((group) => (
+            <div className="skills-grid skills-grid-3">
+              {modeSkills.map((group) => (
                 <div key={group.title} className="skill-card">
                   <h3>{group.title}</h3>
                   <ul className="skill-list">
@@ -484,10 +663,11 @@ export default function App() {
             <div className="section-header">
               <div>
                 <div className="eyebrow">Start a Conversation</div>
-                <h2>Book a DevOps Contract or Custom Build</h2>
+                <h2>{isDevOps ? "Book a DevOps Contract" : "Start a Chaos Craft Order or Custom Build"}</h2>
                 <p className="section-desc">
-                  Fixed-price remote DevOps projects, small-business automation, or Chaos Craft Creations wholesale &amp;
-                  CNC inquiries.
+                  {isDevOps
+                    ? "Well-scoped fixed-price DevOps deliverables ($125–$350+) or $65–$85/hr consulting with fast turnaround."
+                    : "Wholesale boutique runs, custom CNC reliefs, commercial ice carving tools, or ShopBot automation."}
                 </p>
               </div>
             </div>
@@ -496,13 +676,14 @@ export default function App() {
               <div className="contact-info">
                 <h3 style={{ fontSize: "1.2rem" }}>Direct Contact</h3>
                 <p style={{ color: "var(--text-muted)", fontSize: "0.92rem" }}>
-                  Evening &amp; weekend availability for well-scoped, fixed-price DevOps deliverables ($65–$85/hr
-                  equivalent) and custom manufacturing runs.
+                  {isDevOps
+                    ? "Evening & weekend availability for remote DevOps projects — zero daytime on-call overhead."
+                    : "Local pickup or wholesale delivery in Northeast Ohio, plus nationwide shipping for hardware & digital files."}
                 </p>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 4 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.92rem" }}>
-                    <Mail size={17} color="#f59e0b" />
+                    <Mail size={17} color={isDevOps ? "#38bdf8" : "#f59e0b"} />
                     <a href="mailto:gregd307@gmail.com">gregd307@gmail.com</a>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.92rem" }}>
@@ -513,26 +694,27 @@ export default function App() {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.92rem" }}>
                     <MapPin size={17} color="#34d399" />
-                    <span>Mentor / Northeast Ohio · Remote Worldwide</span>
+                    <span>Mentor / Northeast Ohio · {isDevOps ? "Remote Worldwide" : "Local Wholesale & Shipping"}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.92rem" }}>
                     <Terminal size={17} color="#a78bfa" />
-                    <span>Upwork · Fiverr · Contra · Direct Fixed-Price</span>
+                    <span>
+                      {isDevOps
+                        ? "Upwork · Fiverr · Contra · Direct Fixed-Price"
+                        : "Boutique Wholesale · Direct Custom Orders · Digital Packs"}
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div className="contact-form">
                 <div className="field">
-                  <label htmlFor="service-select">Service or Topic</label>
+                  <label htmlFor="service-select">Service or Product</label>
                   <select
                     id="service-select"
-                    value={allPackageTitles.includes(selectedService) ? selectedService : allPackageTitles[0]}
+                    value={selectedService}
                     onChange={(e) => setSelectedService(e.target.value)}
                   >
-                    {!allPackageTitles.includes(selectedService) && (
-                      <option value={selectedService}>{selectedService}</option>
-                    )}
                     {allPackageTitles.map((title) => (
                       <option key={title} value={title}>
                         {title}
@@ -542,33 +724,37 @@ export default function App() {
                 </div>
 
                 <div className="field">
-                  <label htmlFor="client-name">Your Name or Business</label>
+                  <label htmlFor="client-name">Your Name / Company</label>
                   <input
                     id="client-name"
                     type="text"
-                    placeholder="e.g., Alex @ Lakefront Boutique"
+                    placeholder={isDevOps ? "Jane Doe · Acme Engineering" : "Jane Doe · Lakefront Boutique"}
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                   />
                 </div>
 
                 <div className="field">
-                  <label htmlFor="project-notes">Project Scope / Notes</label>
+                  <label htmlFor="project-notes">Project Brief</label>
                   <textarea
                     id="project-notes"
-                    placeholder="Share your CI/CD stack, automation goal, or wholesale/CNC specs..."
+                    placeholder={
+                      isDevOps
+                        ? "Describe your CI/CD stack, Linux servers, Ansible goals, or timeline..."
+                        : "Describe quantity, wood/tumbler specs, ice carving setup, or target date..."
+                    }
                     value={projectNotes}
                     onChange={(e) => setProjectNotes(e.target.value)}
                   />
                 </div>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>
-                  <a href={mailtoHref} className="btn btn-primary">
-                    <Mail size={16} />
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <a href={mailtoHref} className="btn btn-primary" style={{ flex: 1 }}>
+                    <Mail size={15} />
                     Open Email Draft
                   </a>
                   <button type="button" className="btn btn-secondary" onClick={handleCopyBrief}>
-                    <Copy size={16} />
+                    <Copy size={15} />
                     {copied ? "Copied Brief!" : "Copy Project Brief"}
                   </button>
                 </div>
@@ -580,34 +766,42 @@ export default function App() {
 
       <footer className="footer">
         <div className="container footer-inner">
-          <span>© {new Date().getFullYear()} Greg (gregd307) · DevOps Consulting &amp; Chaos Craft Creations</span>
-          <span className="mono">Rust · Python · Ansible · CNC · Laser · 3D</span>
+          <span>
+            © {new Date().getFullYear()} {isDevOps ? "Greg · DevOps & Automation Consulting" : "Chaos Craft Creations"}
+          </span>
+          <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => switchMode(isDevOps ? "chaos-craft" : "devops")}
+            >
+              Switch to {isDevOps ? "Chaos Craft Creations" : "DevOps Consulting"}
+            </button>
+            <span className="mono">github.com/gregd307</span>
+          </div>
         </div>
       </footer>
 
-      {/* VIDEO DEMO CINEMA MODAL */}
       {activeDemo && (
         <div
           className="modal-backdrop"
           onClick={() => setActiveDemo(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`${activeDemo.title} demo player`}
+          aria-label={activeDemo.title}
         >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <span className={`badge badge-${activeDemo.accent}`} style={{ marginBottom: 6 }}>
-                  {activeDemo.badge}
-                </span>
-                <h3 style={{ fontSize: "1.35rem" }}>{activeDemo.title}</h3>
+                <span className={`badge badge-${activeDemo.accent}`}>{activeDemo.badge}</span>
+                <h3 style={{ fontSize: "1.35rem", marginTop: 6 }}>{activeDemo.title}</h3>
                 <p style={{ color: "var(--text-muted)", fontSize: "0.88rem" }}>{activeDemo.subtitle}</p>
               </div>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setActiveDemo(null)}
-                aria-label="Close modal"
+                aria-label="Close demo modal"
               >
                 <X size={16} />
                 Close
@@ -623,18 +817,18 @@ export default function App() {
               playsInline
             />
 
-            <p style={{ color: "#cbd5e1", fontSize: "0.93rem" }}>{activeDemo.description}</p>
+            <p style={{ color: "var(--text-muted)", fontSize: "0.92rem" }}>{activeDemo.description}</p>
 
             <ul className="checklist">
               {activeDemo.highlights.map((h) => (
                 <li key={h}>
-                  <CheckCircle2 size={16} color="#f59e0b" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <CheckCircle2 size={15} color="#34d399" style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>{h}</span>
                 </li>
               ))}
             </ul>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div className="demo-footer">
               <div className="tag-row">
                 {activeDemo.stack.map((tech) => (
                   <span key={tech} className="tag">
@@ -646,17 +840,17 @@ export default function App() {
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={() => {
-                  const repoName = activeDemo.repo;
+                  const title = activeDemo.title;
                   setActiveDemo(null);
-                  jumpToInquiry(`Live Walkthrough / Similar Build (${repoName})`);
+                  jumpToInquiry(`Private Repo Walkthrough: ${title}`);
                 }}
               >
-                Ask About This Project
+                Request Walkthrough
               </button>
             </div>
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -1,3 +1,5 @@
+export type SiteMode = "devops" | "chaos-craft";
+
 export type ProjectCategory =
   | "All"
   | "DevOps & Infrastructure"
@@ -7,6 +9,7 @@ export type ProjectCategory =
 
 export interface DemoItem {
   id: string;
+  brand: SiteMode;
   title: string;
   subtitle: string;
   repo: string;
@@ -20,12 +23,23 @@ export interface DemoItem {
   isPrivate: boolean;
 }
 
+export interface CaseStudy {
+  brand: SiteMode;
+  title: string;
+  tag: string;
+  problem: string;
+  solution: string;
+  result: string;
+}
+
 export interface RepoItem {
   name: string;
+  brands: SiteMode[];
   tagline: string;
   category: Exclude<ProjectCategory, "All">;
   language: string;
   isPrivate: boolean;
+  sanitizedPublicReady?: boolean;
   url: string;
   highlights: string[];
   demoId?: string;
@@ -41,15 +55,44 @@ export interface ServicePackage {
 
 export interface ServiceTrack {
   id: "devops" | "smb" | "fabrication";
+  brand: SiteMode;
   label: string;
   headline: string;
   summary: string;
   packages: ServicePackage[];
 }
 
+export interface SkillGroup {
+  title: string;
+  brands: SiteMode[];
+  accent: "cyan" | "amber" | "emerald" | "violet";
+  items: string[];
+}
+
 export const DEMOS: DemoItem[] = [
   {
+    id: "darkfactory",
+    brand: "devops",
+    title: "Dark Factory Control Plane",
+    subtitle: "FastAPI Orchestration, Ansible Cluster & Multi-Agent Pipeline",
+    repo: "gregd307/ForgeController",
+    videoUrl: "/demos/darkfactory-demo.mp4",
+    duration: "0:12",
+    badge: "DevOps · FastAPI + Ansible + Pi Cluster",
+    accent: "cyan",
+    description:
+      "Self-hosted distributed software factory running across a multi-node Linux Raspberry Pi cluster. Combines FastAPI + SQLite WAL orchestration, Ansible + rootless Podman provisioning, SHA-256 verified incremental backups, private PKI, and a 6-role adversarial AI pipeline.",
+    highlights: [
+      "FastAPI REST service with SQLite WAL persistence, systemd crash recovery, and OpenAPI 3.1 telemetry",
+      "Idempotent Ansible playbooks & rootless Podman provisioning with strict production-host isolation",
+      "Adversarial multi-agent pipeline (ForgeAgents) with JSON Schema contracts & token-aware model tier routing",
+    ],
+    stack: ["Python", "FastAPI", "SQLite WAL", "Ansible", "Podman", "Systemd"],
+    isPrivate: true,
+  },
+  {
     id: "chaoscrafting",
+    brand: "chaos-craft",
     title: "Chaos Crafting Studio",
     subtitle: "Offline AI Design Studio & Maker Business Suite",
     repo: "gregd307/ChaosCrafting",
@@ -68,26 +111,8 @@ export const DEMOS: DemoItem[] = [
     isPrivate: true,
   },
   {
-    id: "darkfactory",
-    title: "Dark Factory Control Plane",
-    subtitle: "FastAPI Orchestration, Ansible Cluster & Multi-Agent Pipeline",
-    repo: "gregd307/ForgeController",
-    videoUrl: "/demos/darkfactory-demo.mp4",
-    duration: "0:12",
-    badge: "DevOps · FastAPI + Ansible + Pi Cluster",
-    accent: "cyan",
-    description:
-      "Self-hosted distributed software factory running across a Raspberry Pi cluster (FreshHell0–FreshHell2). Combines FastAPI + SQLite WAL orchestration, Ansible + rootless Podman provisioning, SHA-256 verified incremental backups, private PKI, and a 6-role adversarial AI pipeline.",
-    highlights: [
-      "FastAPI REST service with SQLite WAL persistence, systemd crash recovery, and OpenAPI 3.1 telemetry",
-      "Ansible playbooks & rootless Podman provisioning with strict CNC workstation isolation",
-      "Adversarial multi-agent pipeline (ForgeAgents) with JSON Schema contracts & token-aware model tier routing",
-    ],
-    stack: ["Python", "FastAPI", "SQLite WAL", "Ansible", "Podman", "Systemd"],
-    isPrivate: true,
-  },
-  {
     id: "iceforge",
+    brand: "chaos-craft",
     title: "IceForge ShopBot Batch Manager",
     subtitle: "CNC Ice Carving Bed Layout & Toolpath Compiler",
     repo: "gregd307/IceForge",
@@ -107,20 +132,109 @@ export const DEMOS: DemoItem[] = [
   },
 ];
 
+export const CASE_STUDIES: CaseStudy[] = [
+  {
+    brand: "devops",
+    title: "Zero-Touch Multi-Node Linux Provisioning",
+    tag: "Ansible · Rootless Podman",
+    problem: "Manual setup across ARM/Linux cluster nodes caused drift, broken container sockets, and inconsistent security settings.",
+    solution: "Built idempotent Ansible playbooks for base bootstrap, cgroup memory tuning, systemd linger, and rootless Podman user sockets.",
+    result: "Repeatable node provisioning in minutes with check-mode diff audits and zero root containers.",
+  },
+  {
+    brand: "devops",
+    title: "Verified Incremental Backups & Anti-Spam Watchdog",
+    tag: "Python · Systemd · SHA-256",
+    problem: "Silent backup failures and noisy cron emails make small infrastructure clusters fragile and hard to trust.",
+    solution: "Engineered an rsync hard-link retention engine with SHA-256 restore checks paired with a zero-dependency Python systemd watchdog.",
+    result: "Runs in ~10 MiB RAM with 15 passing unit tests, automatic mDNS/IP failover, and instant Pushover failure alerts.",
+  },
+  {
+    brand: "devops",
+    title: "Shop Operations & QuickBooks Automation",
+    tag: "TypeScript · Docker · APIs",
+    problem: "Manual order tracking, stock spreadsheets, and billing handoffs slowed down daily commercial shop operations.",
+    solution: "Built a containerized Next.js + Node API + Expo mobile platform with QuickBooks synchronization.",
+    result: "Unified order, inventory, and delivery tracking deployed cleanly via Docker Compose.",
+  },
+  {
+    brand: "chaos-craft",
+    title: "Multi-Block Ice Carving Batch Compiler",
+    tag: "ShopBot CNC · Python",
+    problem: "Manually combining ShopBot .sbp files across 20×40 and 40×40 ice beds risked costly overlaps and rapid-jog collisions.",
+    solution: "Built IceForge to auto-parse bit sizes, enforce bed-clearance safety guards, and render live feed/rapid XY previews.",
+    result: "One-click ShopBot batch generation with automated safety validation before a spindle ever starts.",
+  },
+  {
+    brand: "chaos-craft",
+    title: "End-to-End Maker Design & Margin Engine",
+    tag: "Rust · CNC · Laser · 3D",
+    problem: "Makers juggle disconnected CAD, G-code post-processors, and fee spreadsheets across Etsy, Shopify, and wholesale.",
+    solution: "Created Chaos Crafting Studio with a pure-Rust CAD/GRBL engine, Three.js wood previews, and integer-cent margin calculation.",
+    result: "Accurate unit economics, break-even targets, and machine-safe toolpaths in one offline desktop app.",
+  },
+  {
+    brand: "chaos-craft",
+    title: "Smart Holiday & Custom Prop Electronics",
+    tag: "ESP32 · NeoPixel · Alexa",
+    problem: "Off-the-shelf LED controllers lack weather-resistant enclosures, custom non-blocking sequences, and reliable Wi-Fi recovery.",
+    solution: "Engineered ESP32 controllers with mobile dark-glass Web UIs, Alexa voice control, and self-healing Wi-Fi watchdogs.",
+    result: "Plug-and-play seasonal props and lighting systems with sanitized open-source firmware.",
+  },
+];
+
 export const REPOS: RepoItem[] = [
   {
-    name: "ChaosCrafting",
+    name: "devops-automation-toolkit",
+    brands: ["devops"],
     tagline:
-      "Beginner-friendly Windows & macOS AI Design Studio and Maker Business Suite for CNC routers, laser engravers, and 3D printers.",
-    category: "Software & AI",
-    language: "Rust / TypeScript",
+      "Sanitized public showcase of production Ansible playbooks, rootless Podman configs, SHA-256 backup verification, and a zero-dependency Python systemd watchdog.",
+    category: "DevOps & Infrastructure",
+    language: "Ansible / Python",
+    isPrivate: false,
+    sanitizedPublicReady: true,
+    url: "https://github.com/gregd307/devops-automation-toolkit",
+    highlights: ["15/15 unit tests passing", "Zero secrets or LAN info", "Public DevOps code sample"],
+    demoId: "darkfactory",
+  },
+  {
+    name: "iot-esp32-arduino-showcase",
+    brands: ["devops", "chaos-craft"],
+    tagline:
+      "Sanitized public collection of ESP32 & Arduino NeoPixel holiday controllers, mobile Web UIs, Alexa fauxmoESP integrations, and Wi-Fi reliability watchdogs.",
+    category: "Embedded & IoT",
+    language: "C++ / ESP32",
+    isPrivate: false,
+    sanitizedPublicReady: true,
+    url: "https://github.com/gregd307/iot-esp32-arduino-showcase",
+    highlights: ["AmmoBox Holiday Controller", "Wi-Fi self-healing watchdog", "Credentials fully scrubbed"],
+  },
+  {
+    name: "Brewery",
+    brands: ["devops", "chaos-craft"],
+    tagline:
+      "Raspberry Pi automated brewing process controller with PyQt desktop interface and hardware 1-Wire temperature sensor telemetry.",
+    category: "Embedded & IoT",
+    language: "Python / PyQt",
+    isPrivate: false,
+    url: "https://github.com/gregd307/Brewery",
+    highlights: ["Raspberry Pi GPIO control", "Live probe telemetry", "Public GitHub repository"],
+  },
+  {
+    name: "ForgeController",
+    brands: ["devops"],
+    tagline:
+      "Central Dark Factory orchestration REST API built with FastAPI, SQLite WAL mode, systemd hardening, and online backup verification.",
+    category: "DevOps & Infrastructure",
+    language: "Python",
     isPrivate: true,
-    url: "https://github.com/gregd307/ChaosCrafting",
-    highlights: ["Tauri 2 + React + Three.js", "Pure-Rust CAD & G-code engine", "Etsy/Shopify/Boutique pricing kit"],
-    demoId: "chaoscrafting",
+    url: "https://github.com/gregd307/ForgeController",
+    highlights: ["FastAPI + OpenAPI 3.1", "Online SQLite WAL backups", "SHA-256 restore verification"],
+    demoId: "darkfactory",
   },
   {
     name: "ForgeAgents",
+    brands: ["devops"],
     tagline:
       "Deterministic 6-role adversarial multi-agent pipeline controller with JSON Schema contracts and quota-aware model tier routing.",
     category: "Software & AI",
@@ -132,28 +246,19 @@ export const REPOS: RepoItem[] = [
   },
   {
     name: "ForgeInfrastructure",
+    brands: ["devops"],
     tagline:
-      "Ansible playbooks, inventory, cgroup memory tuning, and rootless Podman provisioning for the Dark Factory Raspberry Pi cluster.",
+      "Ansible playbooks, inventory, cgroup memory tuning, and rootless Podman provisioning for multi-node Raspberry Pi clusters.",
     category: "DevOps & Infrastructure",
     language: "Ansible / YAML",
     isPrivate: true,
     url: "https://github.com/gregd307/ForgeInfrastructure",
-    highlights: ["Multi-node Pi 5 / Pi 4 topology", "Rootless Podman sockets", "Air-gapped CNC-PI isolation"],
-    demoId: "darkfactory",
-  },
-  {
-    name: "ForgeController",
-    tagline:
-      "Central Dark Factory orchestration REST API built with FastAPI, SQLite WAL mode, systemd hardening, and online backup verification.",
-    category: "DevOps & Infrastructure",
-    language: "Python",
-    isPrivate: true,
-    url: "https://github.com/gregd307/ForgeController",
-    highlights: ["FastAPI + OpenAPI 3.1", "Online SQLite WAL backups", "SHA-256 restore verification"],
+    highlights: ["Multi-node Pi 5 / Pi 4 topology", "Rootless Podman sockets", "Strict host isolation"],
     demoId: "darkfactory",
   },
   {
     name: "ForgeBackup",
+    brands: ["devops"],
     tagline:
       "Centralized SSH/rsync incremental snapshot and disaster recovery infrastructure with hard-link deduplication and retention planning.",
     category: "DevOps & Infrastructure",
@@ -164,8 +269,9 @@ export const REPOS: RepoItem[] = [
   },
   {
     name: "ForgeWatch",
+    brands: ["devops"],
     tagline:
-      "Zero-dependency Python alerting watchdog with anti-spam state machine and Pushover notifications for Pi cluster health and backup failures.",
+      "Zero-dependency Python alerting watchdog with anti-spam state machine and Pushover notifications for cluster health and backup failures.",
     category: "DevOps & Infrastructure",
     language: "Python",
     isPrivate: true,
@@ -174,8 +280,9 @@ export const REPOS: RepoItem[] = [
   },
   {
     name: "ForgePKI",
+    brands: ["devops"],
     tagline:
-      "Private Public Key Infrastructure and certificate revocation tooling for securing internal Dark Factory services.",
+      "Private Public Key Infrastructure and certificate revocation tooling for securing internal cluster services.",
     category: "DevOps & Infrastructure",
     language: "Python",
     isPrivate: true,
@@ -183,7 +290,31 @@ export const REPOS: RepoItem[] = [
     highlights: ["Internal CA lifecycle", "Certificate revocation lists", "Automated service certs"],
   },
   {
+    name: "rock-on-ice-opstrack",
+    brands: ["devops"],
+    tagline:
+      "Full-stack shop operations platform for orders, stock, deliveries, and task tracking with QuickBooks integration and Docker Compose deployment.",
+    category: "Software & AI",
+    language: "TypeScript / Docker",
+    isPrivate: true,
+    url: "https://github.com/gregd307/rock-on-ice-opstrack",
+    highlights: ["Next.js web + Node API", "Expo mobile companion", "QuickBooks order sync"],
+  },
+  {
+    name: "ChaosCrafting",
+    brands: ["chaos-craft"],
+    tagline:
+      "Beginner-friendly Windows & macOS AI Design Studio and Maker Business Suite for CNC routers, laser engravers, and 3D printers.",
+    category: "Software & AI",
+    language: "Rust / TypeScript",
+    isPrivate: true,
+    url: "https://github.com/gregd307/ChaosCrafting",
+    highlights: ["Tauri 2 + React + Three.js", "Pure-Rust CAD & G-code engine", "Etsy/Shopify/Boutique pricing kit"],
+    demoId: "chaoscrafting",
+  },
+  {
     name: "IceForge",
+    brands: ["chaos-craft"],
     tagline:
       "ShopBot CNC ice carving batch manager and live XY toolpath visualizer for multi-block commercial ice production.",
     category: "CNC & Fabrication",
@@ -195,6 +326,7 @@ export const REPOS: RepoItem[] = [
   },
   {
     name: "ForgeGrinder",
+    brands: ["chaos-craft"],
     tagline:
       "5-axis CNC tool & cutter grinder design documentation and TinyG / LinuxCNC kinematic G-code generator for endmills and V-bits.",
     category: "CNC & Fabrication",
@@ -203,43 +335,14 @@ export const REPOS: RepoItem[] = [
     url: "https://github.com/gregd307/ForgeGrinder",
     highlights: ["Simultaneous X/Y/Z/A/C axes", "Endmill & V-bit sharpening", "TinyG & LinuxCNC post"],
   },
-  {
-    name: "rock-on-ice-opstrack",
-    tagline:
-      "Full-stack shop operations platform for orders, stock, deliveries, and task tracking with QuickBooks integration and Docker Compose deployment.",
-    category: "Software & AI",
-    language: "TypeScript / Docker",
-    isPrivate: true,
-    url: "https://github.com/gregd307/rock-on-ice-opstrack",
-    highlights: ["Next.js web + Node API", "Expo mobile companion", "QuickBooks order sync"],
-  },
-  {
-    name: "AmmoBox-Holiday-Controller",
-    tagline:
-      "ESP32 3-output NeoPixel holiday lighting controller housed in an ammo box, featuring a dark-glass Web UI and Alexa voice control.",
-    category: "Embedded & IoT",
-    language: "C++ / ESP32",
-    isPrivate: true,
-    url: "https://github.com/gregd307/AmmoBox-Holiday-Controller",
-    highlights: ["12 non-blocking LED sequences", "Mobile Web UI + mDNS", "Alexa fauxmoESP integration"],
-  },
-  {
-    name: "Brewery",
-    tagline:
-      "Raspberry Pi automated brewing process controller with PyQt desktop interface and hardware 1-Wire temperature sensor telemetry.",
-    category: "Embedded & IoT",
-    language: "Python / PyQt",
-    isPrivate: false,
-    url: "https://github.com/gregd307/Brewery",
-    highlights: ["Raspberry Pi GPIO control", "Live probe telemetry", "Public GitHub repository"],
-  },
 ];
 
 export const SERVICE_TRACKS: ServiceTrack[] = [
   {
     id: "devops",
-    label: "DevOps & Automation",
-    headline: "Fixed-Price DevOps & CI/CD Engineering",
+    brand: "devops",
+    label: "DevOps & CI/CD",
+    headline: "Fixed-Price DevOps & Linux Automation",
     summary:
       "6 years of production DevOps experience. Clean, fixed-price automation packages or $65–$85/hr consulting with zero daytime on-call overhead.",
     packages: [
@@ -289,6 +392,7 @@ export const SERVICE_TRACKS: ServiceTrack[] = [
   },
   {
     id: "smb",
+    brand: "devops",
     label: "Small Business IT & Ops",
     headline: "Practical Automation for Shops & Local Businesses",
     summary:
@@ -326,8 +430,9 @@ export const SERVICE_TRACKS: ServiceTrack[] = [
   },
   {
     id: "fabrication",
-    label: "Chaos Craft & CNC",
-    headline: "Chaos Craft Creations — Wholesale, CNC & Ice Carving",
+    brand: "chaos-craft",
+    label: "Chaos Craft Creations",
+    headline: "Wholesale Manufacturing, CNC & Ice Carving",
     summary:
       "Physical manufacturing, specialty ice carving hardware, and machine-ready digital design files backed by in-house CNC routers, lasers, and 3D printers.",
     packages: [
@@ -363,9 +468,10 @@ export const SERVICE_TRACKS: ServiceTrack[] = [
   },
 ];
 
-export const SKILL_GROUPS = [
+export const SKILL_GROUPS: SkillGroup[] = [
   {
     title: "DevOps & Infrastructure",
+    brands: ["devops"],
     accent: "cyan",
     items: [
       "Ansible & AWX",
@@ -380,6 +486,7 @@ export const SKILL_GROUPS = [
   },
   {
     title: "Software & AI Systems",
+    brands: ["devops", "chaos-craft"],
     accent: "amber",
     items: [
       "Rust & Tauri 2 Desktop Apps",
@@ -394,6 +501,7 @@ export const SKILL_GROUPS = [
   },
   {
     title: "CNC & Digital Fabrication",
+    brands: ["chaos-craft"],
     accent: "emerald",
     items: [
       "ShopBot & GRBL / FluidNC CNC",
@@ -408,6 +516,7 @@ export const SKILL_GROUPS = [
   },
   {
     title: "Embedded & Electronics",
+    brands: ["devops", "chaos-craft"],
     accent: "violet",
     items: [
       "ESP32 & Arduino (C++)",
